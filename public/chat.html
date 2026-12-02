@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Connect - Real-Time Chat</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 640px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+    .row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+    input, button {
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+    }
+    input { flex: 1; }
+    button { background: #2563eb; border-color: #2563eb; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    #messages {
+      list-style: none;
+      padding: 1rem;
+      margin: 1rem 0;
+      height: 300px;
+      overflow-y: auto;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      font-family: monospace;
+    }
+    #messages li { margin-bottom: 0.4rem; }
+    .sys { color: #94a3b8; font-style: italic; }
+  </style>
+</head>
+<body>
+  <h1>Secure Connect — Real-Time Chat</h1>
+  <div class="row">
+    <input id="username" type="text" placeholder="Username (e.g. Aditi)" />
+    <input id="room" type="text" value="general" placeholder="Room (e.g. general)" />
+    <button id="joinBtn">Join Room</button>
+  </div>
+
+  <ul id="messages"></ul>
+
+  <div class="row">
+    <input id="messageInput" type="text" placeholder="Type a message..." />
+    <button id="sendBtn">Send</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const messagesEl = document.getElementById('messages');
+    const usernameEl = document.getElementById('username');
+    const roomEl = document.getElementById('room');
+    const messageInputEl = document.getElementById('messageInput');
+
+    function appendLine(text, className = '') {
+      const li = document.createElement('li');
+      li.textContent = text;
+      if (className) li.className = className;
+      messagesEl.appendChild(li);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    document.getElementById('joinBtn').addEventListener('click', () => {
+      const username = usernameEl.value.trim() || 'Anonymous';
+      const room = roomEl.value.trim() || 'general';
+      socket.emit('joinRoom', { room, username });
+      appendLine(`Joined room: ${room} as ${username}`, 'sys');
+    });
+
+    function send() {
+      const message = messageInputEl.value.trim();
+      if (!message) return;
+      const username = usernameEl.value.trim() || 'Anonymous';
+      const room = roomEl.value.trim() || 'general';
+      socket.emit('sendMessage', { room, username, message });
+      messageInputEl.value = '';
+    }
+
+    document.getElementById('sendBtn').addEventListener('click', send);
+    messageInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') send();
+    });
+
+    socket.on('chatMessage', ({ room, username, message }) => {
+      appendLine(`[${room}] ${username}: ${message}`);
+    });
+
+    socket.on('systemMessage', ({ message }) => {
+      appendLine(message, 'sys');
+    });
+  </script>
+</body>
+</html>
